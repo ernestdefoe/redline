@@ -1,9 +1,14 @@
 {
     "name": "ernestdefoe/redline",
-    "description": "Redline for Flarum 2.",
+    "description": "Edit an image in the composer: crop, arrows, numbered steps, cover and blur, labels. Works with Markdown, Rich Text and Scribe.",
     "keywords": [
         "flarum",
-        "flarum-extension"
+        "flarum-extension",
+        "image",
+        "editor",
+        "annotate",
+        "screenshot",
+        "redact"
     ],
     "type": "flarum-extension",
     "license": "MIT",
@@ -22,7 +27,8 @@
     ],
     "require": {
         "php": "^8.3",
-        "flarum/core": "^2.0"
+        "flarum/core": "^2.0",
+        "fof/upload": "^2.1"
     },
     "require-dev": {
         "ernestdefoe/flarum-dev-kit": "^1.0",
@@ -51,11 +57,14 @@
             "title": "Redline",
             "category": "feature",
             "icon": {
-                "name": "fas fa-cube",
-                "backgroundColor": "#4d698e",
+                "name": "fas fa-pen-ruler",
+                "backgroundColor": "#c2410c",
                 "color": "#ffffff"
             },
-            "optional-dependencies": []
+            "optional-dependencies": [
+                "fof/rich-text",
+                "ernestdefoe/scribe"
+            ]
         }
     },
     "config": {
@@ -82,5 +91,9 @@
         "analyse:phpstan": "Run static analysis"
     },
     "minimum-stability": "beta",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "suggest": {
+        "fof/rich-text": "Edit images in the Rich Text editor.",
+        "ernestdefoe/scribe": "Edit images in Scribe."
+    }
 }

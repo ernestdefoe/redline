@@ -1,57 +1,423 @@
 // Every colour comes from Flarum 2's CSS properties, so themes, dark mode and a coloured header
-// carry over. Link-like text is prefixed with html:not(#x-hi) to beat themes that recolour links.
-.ItemsPage {
-  color: var(--text-color);
+// carry over. The picture's own colours (marks, swatches) are the only literals.
 
-  &-heading {
+// Secondary text. Flarum's --muted-color measures about 4.2:1 on the page and 3.6:1 on controls;
+// this stays readable (4.5:1 and up) on both, in light and dark.
+@soft: color-mix(in srgb, var(--text-color) 72%, var(--body-bg));
+
+.Redline-open,
+.Redline-open body {
+  overflow: hidden;
+}
+
+.Redline {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 296px;
+  grid-template-rows: 60px minmax(0, 1fr) 48px;
+  grid-template-areas:
+    'bar bar bar'
+    'tools stage panel'
+    'tools zoom panel';
+  background: var(--body-bg);
+  color: var(--text-color);
+  outline: none;
+
+  .Button--icon {
+    width: 40px;
+  }
+}
+
+.Redline-bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--control-bg);
+}
+
+.Redline-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
     color: var(--heading-color, var(--text-color));
-    margin: 0 0 16px;
+  }
+}
+
+.Redline-meta {
+  font-size: 12px;
+  color: @soft;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.Redline-history {
+  display: flex;
+  gap: 4px;
+  margin-left: 16px;
+}
+
+.Redline-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.Redline-tools {
+  grid-area: tools;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 0;
+  border-right: 1px solid var(--control-bg);
+  overflow-y: auto;
+}
+
+html:not(#x-hi) .Redline-tool {
+  width: 68px;
+  min-height: 52px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: @soft;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+
+  .icon {
+    font-size: 17px;
   }
 
-  &-form {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 20px;
+  &:hover {
+    background: var(--control-bg);
+    color: var(--text-color);
+  }
 
-    .FormControl {
-      flex: 1;
-      min-width: 0;
+  &.is-active {
+    background: var(--control-bg);
+    color: var(--text-color);
+    box-shadow: inset 0 0 0 1px var(--primary-color);
+
+    .icon {
+      color: var(--primary-color);
     }
   }
 
-  &-empty {
-    color: var(--muted-color);
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+}
+
+.Redline-stage {
+  grid-area: stage;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  // The stage is a step darker than the page in both schemes, so the picture's edge reads.
+  background: color-mix(in srgb, var(--control-bg) 70%, var(--body-bg));
+}
+
+.Redline-canvas {
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+
+  &--select {
+    cursor: default;
   }
 
-  &-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  &.is-panning {
+    cursor: grabbing;
   }
+}
 
-  &-item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--control-bg);
-  }
+.Redline-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: @soft;
+  pointer-events: none;
+}
 
-  &-title {
-    flex: 1 1 200px;
-    min-width: 0;
-    overflow-wrap: anywhere;
+.Redline-labelInput {
+  position: absolute;
+  min-width: 160px;
+  padding: 2px 6px;
+  border: 2px dashed var(--primary-color);
+  border-radius: 4px;
+  background: var(--body-bg);
+  color: var(--text-color);
+  font-weight: 600;
+  outline: none;
+}
+
+.Redline-zoom {
+  grid-area: zoom;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-top: 1px solid var(--control-bg);
+}
+
+.Redline-zoomValue {
+  min-width: 48px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.Redline-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border-left: 1px solid var(--control-bg);
+  overflow-y: auto;
+}
+
+.Redline-panelTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--heading-color, var(--text-color));
+}
+
+.Redline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.Redline-label {
+  display: flex;
+  font-size: 12px;
+  font-weight: 600;
+  color: @soft;
+
+  span {
+    margin-left: auto;
     color: var(--text-color);
-    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.Redline-panel input[type='range'] {
+  width: 100%;
+  accent-color: var(--primary-color);
+}
+
+.Redline-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.Redline-swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid var(--body-bg);
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--control-bg);
+  cursor: pointer;
+
+  &.is-active {
+    box-shadow: 0 0 0 2px var(--primary-color);
   }
 
-  &-meta {
-    color: var(--muted-color);
+  &--none {
+    background: linear-gradient(135deg, transparent 45%, @soft 45%, @soft 55%, transparent 55%), var(--body-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.Redline-segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--control-bg);
+
+  button {
+    flex: 1;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: @soft;
+    font: inherit;
     font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+
+    &.is-active {
+      background: var(--body-bg);
+      color: var(--text-color);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+    }
+  }
+}
+
+.Redline-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.Redline-note {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--control-bg);
+  color: var(--text-color);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.Redline-finish {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--control-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Redline-finishToggle {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.Redline-finishBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.Redline-privacy {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: @soft;
+}
+
+// Phones: one column. The picture takes what is left between the bar, the settings and the tools.
+@media (max-width: 767px) {
+  .Redline {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 56px minmax(0, 1fr) 52px auto 78px;
+    grid-template-areas: 'bar' 'stage' 'zoom' 'panel' 'tools';
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
-  html:not(#x-hi) &-delete {
-    color: var(--muted-color);
+  .Redline-bar {
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .Redline-title {
+    flex: 1;
+    align-items: center;
+
+    .Redline-meta {
+      display: none;
+    }
+  }
+
+  .Redline-actions {
+    margin-left: 0;
+  }
+
+  .Redline-tools {
+    flex-direction: row;
+    padding: 6px 8px 10px;
+    border-right: 0;
+    border-top: 1px solid var(--control-bg);
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  html:not(#x-hi) .Redline-tool {
+    width: 62px;
+    min-height: 58px;
+  }
+
+  .Redline-zoom {
+    padding: 0 12px;
+
+    .Redline-history {
+      margin: 0 auto 0 0;
+    }
+  }
+
+  .Redline-panel {
+    max-height: 34vh;
+    gap: 12px;
+    padding: 14px 16px;
+    border-left: 0;
+    border-top: 1px solid var(--control-bg);
+  }
+
+  .Redline-finish {
+    margin-top: 0;
+  }
+}
+
+// The button over a selected picture in Scribe and Rich Text.
+.TextEditor {
+  position: relative;
+}
+
+html:not(#x-hi) .RedlineChip {
+  position: absolute;
+  z-index: 5;
+  padding: 6px 12px;
+  font-size: 13px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+
+  &[hidden] {
+    display: none;
   }
 }

@@ -6,12 +6,19 @@ Composer prefixes match class names letter for letter, and the CI's standards jo
 
 ## What this extension is
 
-_Fill this in: what it does, for whom, and the decisions behind it._
+Redline: an in-composer image editor (crop, arrows, frames, cover, blur, pen, numbered steps, labels,
+whole-picture border/corners/background). Scope, decisions and the mock: the Command Center notes
+`image-editor-scope.md`; memory `redline_image_editor.md`.
 
-It was generated from `ernestdefoe/flarum-extension-template`. The example **Item** (model, JSON:API
-resource `redline-items`, policy, migration, `/items` page, admin setting, permission,
-notification and tests) shows every piece wired the Floxum-100 way: replace it with the real feature,
-keeping the shape.
+- The editor is one lazy chunk (`js/src/forum/editor`, budget 30 kB gz); the forum bundle only holds
+  the adapters: `adapters/markdown.tsx` (core textarea), `adapters/prosemirror.ts` (Scribe and
+  fof/rich-text, one button over the selected picture), and the fof/upload `Uploader.upload` override
+  for edit-before-insert.
+- Server: `Api\ReplacementResource` records old→new; `ReplacedFiles::settle()` runs on
+  Posted/Revised (queued) and deletes the replaced upload + thumbnail only when no post shows it, or
+  moves it to the private `ernestdefoe-redline-originals` disk when Keep originals is on.
+- Proofs to keep green: `tests/integration/api/ReplacementsTest.php` (delete on save, chains,
+  undo, kept originals admin-only, erased with the member), `js/tests` (`npm test`).
 
 ## First steps after generating
 
