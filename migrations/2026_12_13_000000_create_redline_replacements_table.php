@@ -17,5 +17,8 @@ return Migration::createTable('redline_replacements', function (Blueprint $table
     $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
     $table->foreign('old_file_id')->references('id')->on('fof_upload_files')->cascadeOnDelete();
     $table->foreign('new_file_id')->references('id')->on('fof_upload_files')->cascadeOnDelete();
-    $table->index(['user_id', 'new_file_id']);
+    // PostgreSQL indexes no foreign key by itself: the settle lookup and the cascades need these.
+    $table->index('user_id');
+    $table->index('old_file_id');
+    $table->index('new_file_id');
 });

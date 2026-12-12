@@ -16,6 +16,9 @@ return Migration::createTable('redline_originals', function (Blueprint $table): 
     $table->unsignedInteger('size');
     $table->dateTime('created_at')->index();
 
+    $table->index('user_id');
+    $table->index('post_id');
+
     $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
     $table->foreign('post_id')->references('id')->on('posts')->nullOnDelete();
 });
