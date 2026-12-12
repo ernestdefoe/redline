@@ -6,7 +6,7 @@ import type ItemList from 'flarum/common/utils/ItemList';
 import type Mithril from 'mithril';
 import MarkdownButton from './adapters/markdown';
 import { PictureChip } from './adapters/prosemirror';
-import load from './load';
+import load, { failed } from './load';
 
 export { default as extend } from './extend';
 
@@ -45,7 +45,8 @@ app.initializers.add('ernestdefoe-redline', () => {
       }
       return load()
         .then((flow) => flow.editBeforeUpload(list))
-        .then((edited) => (edited.length ? original(edited, addBBcode) : undefined));
+        .then((edited) => (edited.length ? original(edited, addBBcode) : undefined))
+        .catch(failed);
     }
   );
 

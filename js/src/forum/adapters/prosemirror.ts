@@ -1,5 +1,5 @@
 import app from 'flarum/forum/app';
-import load from '../load';
+import load, { failed } from '../load';
 import { isOwnUpload, rewrite, tokenAt } from '../tokens';
 import { filesBase } from './markdown';
 
@@ -65,7 +65,14 @@ export class PictureChip {
     this.button.className = 'Button Button--primary RedlineChip';
     this.button.hidden = true;
     this.button.textContent = String(app.translator.trans('ernestdefoe-redline.forum.composer.edit_image'));
+    // Keep the editor's focus and selection: on iOS, a tap that blurs the editor closes the
+    // keyboard, the composer moves, and Safari's late click lands somewhere else. So a touch
+    // starts the edit on pointerup (which stays with the button), and click serves mouse and keys.
     this.button.addEventListener('mousedown', (e) => e.preventDefault());
+    this.button.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+    this.button.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'mouse') this.edit();
+    });
     this.button.addEventListener('click', () => this.edit());
     root.append(this.button);
     // The draft scrolls inside the composer: the button follows its picture.
@@ -137,6 +144,8 @@ export class PictureChip {
       const attrs = key === 'src' ? { src: edited.url } : { bbcode: rewrite(tokenAt(picture.node.attrs.bbcode, 0)!, edited) };
 
       editor.chain().focus().setNodeSelection(picture.pos).updateAttributes(picture.node.type.name, attrs).setNodeSelection(picture.pos).run();
+    } catch (error) {
+      failed(error);
     } finally {
       this.button.disabled = false;
       this.place();

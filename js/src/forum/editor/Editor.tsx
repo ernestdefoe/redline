@@ -149,6 +149,8 @@ export default class Editor extends Component<EditorAttrs> {
     ratio: null,
   };
   finishOpen = false;
+  /** The zoom and pan hint goes once the stage has been used: it would sit over the picture. */
+  hinted = false;
   editingLabel: number | null = null;
 
   base!: Surface;
@@ -240,9 +242,11 @@ export default class Editor extends Component<EditorAttrs> {
             role="img"
           />
           {this.labelInput()}
-          <p className="Redline-hint">
-            {narrow ? t('ernestdefoe-redline.forum.editor.hint_touch') : t('ernestdefoe-redline.forum.editor.hint_pointer')}
-          </p>
+          {this.hinted ? null : (
+            <p className="Redline-hint">
+              {narrow ? t('ernestdefoe-redline.forum.editor.hint_touch') : t('ernestdefoe-redline.forum.editor.hint_pointer')}
+            </p>
+          )}
         </div>
 
         <div className="Redline-zoom">
@@ -909,6 +913,7 @@ export default class Editor extends Component<EditorAttrs> {
     this.finishLabel();
     // The control that had focus may be gone from the panel by now; shortcuts must keep working.
     if (!this.element.contains(document.activeElement) || document.activeElement === document.body) this.focusRoot();
+    this.hinted = true;
     this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 

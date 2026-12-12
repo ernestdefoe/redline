@@ -4,7 +4,7 @@ import Button from 'flarum/common/components/Button';
 import Tooltip from 'flarum/common/components/Tooltip';
 import type EditorDriverInterface from 'flarum/common/utils/EditorDriverInterface';
 import type Mithril from 'mithril';
-import load from '../load';
+import load, { failed } from '../load';
 import { isOwnUpload, rewrite, tokenAt, type ImageToken } from '../tokens';
 
 type Driver = EditorDriverInterface & { el: HTMLTextAreaElement };
@@ -98,6 +98,8 @@ export default class MarkdownButton extends Component<Attrs> {
       if (edited && driver && driver.el.value.slice(token.start, token.end) === token.text) {
         driver.insertBetween(token.start, token.end, rewrite(token, edited), false);
       }
+    } catch (error) {
+      failed(error);
     } finally {
       this.busy = false;
       this.check();
