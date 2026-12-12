@@ -246,7 +246,8 @@ html:not(#x-hi) .Redline-tool {
   border: 2px solid var(--body-bg);
   border-radius: 50%;
   background: var(--swatch);
-  box-shadow: 0 0 0 1px var(--control-bg);
+  // A ring that shows on both schemes, so black reads on dark and white on light.
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-color) 35%, transparent);
   cursor: pointer;
 
   &.is-active {

@@ -13,8 +13,8 @@ const TYPES: Record<string, [string, string]> = {
 
 export const EDITABLE = Object.keys(TYPES);
 
-async function decode(blob: Blob): Promise<ImageBitmap> {
-  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+async function decode(source: Blob | HTMLImageElement): Promise<ImageBitmap> {
+  const bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' });
   const pixels = bitmap.width * bitmap.height;
   if (pixels <= MAX_PIXELS) return bitmap;
 
@@ -42,9 +42,9 @@ function renamed(name: string, extension: string): string {
  * the member cancels. The file is drawn fresh from a canvas: it carries no EXIF, GPS or camera
  * data, and nothing under a cover or a blur.
  */
-export default async function open(blob: Blob, name: string, primary: string): Promise<File | null> {
-  const [type, extension] = TYPES[blob.type] ?? TYPES['image/png'];
-  const source = await decode(blob);
+export default async function open(picture: Blob | HTMLImageElement, type: string, name: string, primary: string): Promise<File | null> {
+  const [, extension] = TYPES[type] ?? TYPES['image/png'];
+  const source = await decode(picture);
   const host = document.createElement('div');
   host.className = 'Redline-host';
   document.body.appendChild(host);

@@ -25,6 +25,12 @@ function nameFrom(url: string): string {
   return last.replace(/^\d{9,}-\d+-/, '');
 }
 
+/** PNG, JPEG or WebP, by the address's extension; GIF and SVG are not editable. */
+function typeFrom(url: string): string | null {
+  const extension = /\.([a-z0-9]+)(?:[?#]|$)/i.exec(url)?.[1]?.toLowerCase();
+  return { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' }[extension ?? ''] ?? null;
+}
+
 function tooBig(file: File): boolean {
   const max = (app.forum.attribute<number>('redlineMaxSize') || 0) * 1024;
   return max > 0 && file.size > max;
@@ -49,18 +55,21 @@ async function upload(file: File): Promise<Edited> {
  * until the post is saved: the server removes it then, if nothing shows it any more.
  */
 export async function editUpload(url: string, uuid: string | null): Promise<Edited | null> {
-  let blob: Blob;
+  const type = typeFrom(url);
+  if (!type) return fail('ernestdefoe-redline.forum.errors.type');
+
+  // Loaded as a picture, not fetched: the browser's own image loading, CORS-checked so the canvas
+  // may read it back. A host without CORS headers fails here, and the member is told.
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.src = url;
   try {
-    const response = await fetch(url, { credentials: 'same-origin', mode: 'cors' });
-    if (!response.ok) throw new Error(String(response.status));
-    blob = await response.blob();
+    await image.decode();
   } catch (e) {
     return fail('ernestdefoe-redline.forum.errors.unreachable');
   }
 
-  if (!EDITABLE.includes(blob.type)) return fail('ernestdefoe-redline.forum.errors.type');
-
-  const file = await open(blob, nameFrom(url), extractText(t('ernestdefoe-redline.forum.editor.update')));
+  const file = await open(image, type, nameFrom(url), extractText(t('ernestdefoe-redline.forum.editor.update')));
   if (!file) return null;
   if (tooBig(file)) return fail('ernestdefoe-redline.forum.errors.too_big', { size: app.forum.attribute<number>('redlineMaxSize') });
 
@@ -85,7 +94,7 @@ export async function editBeforeUpload(files: File[]): Promise<File[]> {
       out.push(file);
       continue;
     }
-    const edited = await open(file, file.name, extractText(t('ernestdefoe-redline.forum.editor.insert')));
+    const edited = await open(file, file.type, file.name, extractText(t('ernestdefoe-redline.forum.editor.insert')));
     if (edited && tooBig(edited)) fail('ernestdefoe-redline.forum.errors.too_big', { size: app.forum.attribute<number>('redlineMaxSize') });
     else if (edited) out.push(edited);
   }

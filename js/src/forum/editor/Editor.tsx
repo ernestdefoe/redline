@@ -338,7 +338,7 @@ export default class Editor extends Component<EditorAttrs> {
     else if (key in mark) patch[key] = value;
 
     if (Object.keys(patch).length)
-      this.change((scene) => (scene.marks = scene.marks.map((m) => (m.id === mark.id ? ({ ...m, ...patch } as Mark) : m))));
+      this.change((scene) => (scene.marks = scene.marks.map((other) => (other.id === mark.id ? ({ ...other, ...patch } as Mark) : other))));
   }
 
   panel(): Mithril.Children {
@@ -404,7 +404,7 @@ export default class Editor extends Component<EditorAttrs> {
   hint(kind: string): Mithril.Children {
     const key = HINTS[kind];
     if (!key) return null;
-    const next = Math.max(0, ...this.scene.marks.map((m) => (m.kind === 'step' ? m.n : 0))) + 1;
+    const next = Math.max(0, ...this.scene.marks.map((other) => (other.kind === 'step' ? other.n : 0))) + 1;
     return <p className="Redline-note">{t(key, { number: next })}</p>;
   }
 
@@ -572,7 +572,7 @@ export default class Editor extends Component<EditorAttrs> {
   }
 
   labelInput(): Mithril.Children {
-    const mark = this.scene.marks.find((m) => m.id === this.editingLabel);
+    const mark = this.scene.marks.find((other) => other.id === this.editingLabel);
     if (!mark || mark.kind !== 'label') return null;
     const [x, y] = this.toScreen(mark.x, mark.y);
 
@@ -600,8 +600,8 @@ export default class Editor extends Component<EditorAttrs> {
     const id = this.editingLabel;
     if (id === null) return;
     this.editingLabel = null;
-    const mark = this.scene.marks.find((m) => m.id === id);
-    if (mark?.kind === 'label' && !mark.text.trim()) this.scene.marks = this.scene.marks.filter((m) => m.id !== id);
+    const mark = this.scene.marks.find((other) => other.id === id);
+    if (mark?.kind === 'label' && !mark.text.trim()) this.scene.marks = this.scene.marks.filter((other) => other.id !== id);
     this.dirty = true;
     this.focusRoot();
   }
@@ -980,7 +980,7 @@ export default class Editor extends Component<EditorAttrs> {
     const tool = this.tool;
 
     if (tool === 'step') {
-      const n = Math.max(0, ...this.scene.marks.map((m) => (m.kind === 'step' ? m.n : 0))) + 1;
+      const n = Math.max(0, ...this.scene.marks.map((other) => (other.kind === 'step' ? other.n : 0))) + 1;
       this.change((scene) => scene.marks.push({ id, kind: 'step', x, y, n, color: s.color, size: this.sizeFor('step', s.size), square: s.square }));
       this.selected = id;
       this.drag = { type: 'move', id, x, y, moved: true };
@@ -1066,14 +1066,14 @@ export default class Editor extends Component<EditorAttrs> {
         drag.moved = true;
         drag.x = x;
         drag.y = y;
-        this.scene.marks = this.scene.marks.map((m) => (m.id === drag.id ? moveMark(m, dx, dy) : m));
+        this.scene.marks = this.scene.marks.map((other) => (other.id === drag.id ? moveMark(other, dx, dy) : other));
         break;
       }
 
       case 'handle': {
         if (!drag.moved) this.history.record(this.scene);
         drag.moved = true;
-        this.scene.marks = this.scene.marks.map((m) => (m.id === drag.id ? resizeMark(m, drag.handle, x, y) : m));
+        this.scene.marks = this.scene.marks.map((other) => (other.id === drag.id ? resizeMark(other, drag.handle, x, y) : other));
         break;
       }
 
@@ -1174,7 +1174,7 @@ export default class Editor extends Component<EditorAttrs> {
     const selected = this.selectedMark();
     if (selected && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault();
-      this.change((scene) => (scene.marks = scene.marks.filter((m) => m.id !== selected.id)));
+      this.change((scene) => (scene.marks = scene.marks.filter((other) => other.id !== selected.id)));
       this.selected = null;
       return;
     }
@@ -1184,7 +1184,7 @@ export default class Editor extends Component<EditorAttrs> {
       e.preventDefault();
       const step = (e.shiftKey ? 10 : 1) / this.scale;
       this.change(
-        (scene) => (scene.marks = scene.marks.map((m) => (m.id === selected.id ? moveMark(m, nudge[0] * step, nudge[1] * step) : m))),
+        (scene) => (scene.marks = scene.marks.map((other) => (other.id === selected.id ? moveMark(other, nudge[0] * step, nudge[1] * step) : other))),
         'nudge'
       );
       return;
