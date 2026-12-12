@@ -65,7 +65,7 @@ class OriginalResource extends AbstractDatabaseResource
 
                     return new Response(new Stream($stream), 200, [
                         'Content-Type' => $original->type,
-                        'Content-Disposition' => 'attachment; filename="'.addcslashes($original->base_name, '"\\').'"',
+                        'Content-Disposition' => $this->disposition($original->base_name),
                         'X-Content-Type-Options' => 'nosniff',
                         'Cache-Control' => 'private, no-store',
                     ]);
@@ -73,6 +73,17 @@ class OriginalResource extends AbstractDatabaseResource
             Endpoint\Delete::make()
                 ->admin(),
         ];
+    }
+
+    /**
+     * The member chose that file name: plain ASCII for the quoted form (no quotes, slashes or
+     * control characters can break out of it) and the real name, encoded, beside it.
+     */
+    private function disposition(string $name): string
+    {
+        $ascii = preg_replace('/[^A-Za-z0-9._ -]+/', '_', $name) ?? 'picture';
+
+        return 'attachment; filename="'.($ascii === '' ? 'picture' : $ascii).'"; filename*=UTF-8\'\''.rawurlencode($name);
     }
 
     public function fields(): array

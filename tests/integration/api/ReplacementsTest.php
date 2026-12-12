@@ -204,4 +204,23 @@ class ReplacementsTest extends TestCase
         $this->assertFileDoesNotExist($private);
         $this->assertSame(0, $this->database()->table('redline_originals')->count());
     }
+
+    #[Test]
+    public function a_hostile_file_name_cannot_break_the_download_headers(): void
+    {
+        $storage = $this->app()->getContainer()->make(Paths::class)->storage.'/redline-originals/2';
+        is_dir($storage) || mkdir($storage, 0777, true);
+        file_put_contents($storage.'/x.png', 'PNG');
+        $this->database()->table('redline_originals')->insert([
+            'id' => 7, 'user_id' => 2, 'path' => '2/x.png', 'base_name' => "a\"\r\nX-Evil: 1;\".png",
+            'type' => 'image/png', 'size' => 3, 'created_at' => Carbon::now(),
+        ]);
+
+        $download = $this->send($this->request('GET', '/api/redline-originals/7/download', ['authenticatedAs' => 1]));
+
+        $this->assertSame(200, $download->getStatusCode());
+        $this->assertSame('', $download->getHeaderLine('X-Evil'));
+        $this->assertStringStartsWith('attachment; filename="a_X-Evil_ 1_.png"; filename*=UTF-8\'\'', $download->getHeaderLine('Content-Disposition'));
+        $this->assertSame('nosniff', $download->getHeaderLine('X-Content-Type-Options'));
+    }
 }
