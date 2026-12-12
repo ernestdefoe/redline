@@ -76,6 +76,7 @@ ernestdefoe-redline:
       crop_shape: Shape
       turn: Turn
       crop_reset: Undo the crop
+      use_cover: Switch to Cover
 
       colors:
         orange: Orange
@@ -113,8 +114,8 @@ ernestdefoe-redline:
 
       hints:
         select: Click a mark to move it, drag its handles to change it, and press Delete to remove it.
-        cover: Paints over the area for good. Use it for names, codes and anything that must not be read.
-        blur: Good for faces and photos. Blurred text can sometimes be read back, so use Cover for passwords and codes.
+        cover: Paints over the area for good. Use it for passwords, codes, email addresses and names.
+        blur: Blurred text can sometimes be read back. For passwords, codes and email addresses, use Cover instead.
         step: "Click to place number {number}."
 
       finish:

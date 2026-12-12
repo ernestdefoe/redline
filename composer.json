@@ -34,6 +34,7 @@
         "ernestdefoe/flarum-dev-kit": "^1.0",
         "flarum/phpstan": "^2.0",
         "flarum/testing": "^2.0",
+        "fof/rich-text": "^2.1",
         "phpstan/phpstan-strict-rules": "^2.0"
     },
     "repositories": [

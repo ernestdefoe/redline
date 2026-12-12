@@ -405,6 +405,19 @@ export default class Editor extends Component<EditorAttrs> {
     const key = HINTS[kind];
     if (!key) return null;
     const next = Math.max(0, ...this.scene.marks.map((other) => (other.kind === 'step' ? other.n : 0))) + 1;
+    if (kind === 'blur') {
+      return (
+        <div className="Redline-note Redline-note--warning" role="note">
+          <Icon name="fas fa-triangle-exclamation" />
+          <span>
+            {t(key)}{' '}
+            <button type="button" className="Button Button--link" onclick={() => this.setTool('cover')}>
+              {t('ernestdefoe-redline.forum.editor.use_cover')}
+            </button>
+          </span>
+        </div>
+      );
+    }
     return <p className="Redline-note">{t(key, { number: next })}</p>;
   }
 

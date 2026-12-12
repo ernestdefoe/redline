@@ -316,6 +316,28 @@ html:not(#x-hi) .Redline-tool {
   line-height: 1.5;
 }
 
+.Redline-note--warning {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  // Warning yellow, mixed into the page so it reads in both schemes.
+  background: color-mix(in srgb, #f2b84b 22%, var(--body-bg));
+  color: var(--text-color);
+
+  > .icon {
+    margin-top: 3px;
+    color: color-mix(in srgb, #b7791f 80%, var(--text-color));
+  }
+
+}
+
+html:not(#x-hi) .Redline-note--warning .Button--link {
+  padding: 0;
+  font-weight: 600;
+  color: var(--text-color);
+  text-decoration: underline;
+}
+
 .Redline-finish {
   margin-top: auto;
   padding-top: 16px;
