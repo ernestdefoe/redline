@@ -32,7 +32,6 @@ export type Mark =
   | { id: number; kind: 'step'; x: number; y: number; n: number; color: string; size: number; square: boolean }
   | { id: number; kind: 'label'; x: number; y: number; text: string; color: string; size: number; background: 'filled' | 'outline' | 'none' };
 
-export type MarkKind = Mark['kind'];
 
 /** The whole picture's finish: drawn around and under it on export. */
 export interface Finish {

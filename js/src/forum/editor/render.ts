@@ -100,29 +100,25 @@ function blurPixels(data: ImageData, radius: number): void {
   }
 }
 
+/** Every block of the area painted with its own average colour. */
 function pixelatePixels(data: ImageData, block: number): void {
   const { width: w, height: h } = data;
-  const px = data.data;
-
   for (let by = 0; by < h; by += block) {
-    for (let bx = 0; bx < w; bx += block) {
-      const sum = [0, 0, 0, 0];
-      let n = 0;
-      for (let y = by; y < Math.min(h, by + block); y++) {
-        for (let x = bx; x < Math.min(w, bx + block); x++) {
-          const i = (y * w + x) * 4;
-          for (let c = 0; c < 4; c++) sum[c] += px[i + c];
-          n++;
-        }
-      }
-      for (let y = by; y < Math.min(h, by + block); y++) {
-        for (let x = bx; x < Math.min(w, bx + block); x++) {
-          const i = (y * w + x) * 4;
-          for (let c = 0; c < 4; c++) px[i + c] = sum[c] / n;
-        }
-      }
-    }
+    for (let bx = 0; bx < w; bx += block) fillBlock(data, bx, by, Math.min(w, bx + block), Math.min(h, by + block));
   }
+}
+
+function fillBlock(data: ImageData, x0: number, y0: number, x1: number, y1: number): void {
+  const px = data.data;
+  const sum = [0, 0, 0, 0];
+  const at = (x: number, y: number) => (y * data.width + x) * 4;
+  const each = (visit: (i: number) => void) => {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) visit(at(x, y));
+  };
+
+  each((i) => sum.forEach((_, c) => (sum[c] += px[i + c])));
+  const n = (x1 - x0) * (y1 - y0);
+  each((i) => sum.forEach((total, c) => (px[i + c] = total / n)));
 }
 
 function arrowHead(ctx: Ctx, fromX: number, fromY: number, x: number, y: number, size: number): void {
