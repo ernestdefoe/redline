@@ -33,6 +33,9 @@ class ReplacedFiles
     /** How far back a chain of edits of one picture is followed. */
     private const MAX_CHAIN = 20;
 
+    /** Pending replacements looked at per save; unposted ones are pruned daily, so this is plenty. */
+    private const MAX_PENDING = 200;
+
     private readonly Filesystem $originals;
 
     public function __construct(
@@ -51,6 +54,8 @@ class ReplacedFiles
         $pending = Replacement::query()
             ->where('user_id', $post->user_id)
             ->with(['oldFile', 'newFile'])
+            ->latest('id')
+            ->limit(self::MAX_PENDING)
             ->get();
 
         if ($pending->isEmpty()) {
@@ -71,11 +76,12 @@ class ReplacedFiles
     {
         for ($step = 0; $step < self::MAX_CHAIN && ($replacement = $byNew->get($file->id)) !== null; $step++) {
             $old = $replacement->oldFile;
-            $replacement->delete();
             $byNew->forget($file->id);
+            $shown = $this->mentions($content, $old) || $old->posts()->where('posts.id', '!=', $post->id)->exists();
 
-            if (! $this->mentions($content, $old) && ! $old->posts()->where('posts.id', '!=', $post->id)->exists()) {
-                $this->remove($old, $post);
+            // The record goes only once the picture has: if removing it fails, the next save retries.
+            if ($shown || $this->remove($old, $post)) {
+                $replacement->delete();
             }
 
             $file = $old;
@@ -87,14 +93,14 @@ class ReplacedFiles
         return ($file->uuid !== '' && Str::contains($content, $file->uuid)) || Str::contains($content, $file->url);
     }
 
-    private function remove(File $file, Post $post): void
+    private function remove(File $file, Post $post): bool
     {
         $adapter = $this->util->getStorageAdapterForFile($file);
 
         if ($adapter === null) {
             $this->log->warning('[redline] no storage adapter for replaced upload '.$file->id.'; the file is left in place');
 
-            return;
+            return false;
         }
 
         if ((bool) $this->settings->get('ernestdefoe-redline.keep_originals') && $adapter instanceof Flysystem) {
@@ -104,16 +110,19 @@ class ReplacedFiles
         if (! $this->files->deleteFromStorage($file, $adapter)) {
             $this->log->warning('[redline] could not delete replaced upload '.$file->id.' from storage');
 
-            return;
+            return false;
         }
 
         $file->delete();
+
+        return true;
     }
 
     private function keep(File $file, Flysystem $adapter, Post $post): void
     {
         $path = $file->actor_id.'/'.Str::random(40).'.'.$this->extension($file);
-        $this->originals->put($path, $adapter->read($file));
+        // Streamed, so a large picture is never held in memory whole.
+        $this->originals->writeStream($path, $adapter->readStream($file));
 
         $original = new Original();
         $original->user_id = $file->actor_id;

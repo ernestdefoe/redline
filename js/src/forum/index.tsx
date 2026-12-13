@@ -2,6 +2,8 @@ import app from 'flarum/forum/app';
 import { extend, override } from 'flarum/common/extend';
 import FieldSet from 'flarum/common/components/FieldSet';
 import Switch from 'flarum/common/components/Switch';
+import TextEditor from 'flarum/common/components/TextEditor';
+import type SettingsPage from 'flarum/forum/components/SettingsPage';
 import type ItemList from 'flarum/common/utils/ItemList';
 import type Mithril from 'mithril';
 import MarkdownButton from './adapters/markdown';
@@ -9,6 +11,15 @@ import { PictureChip } from './adapters/prosemirror';
 import load, { failed } from './load';
 
 export { default as extend } from './extend';
+
+/** What fof/rich-text and Redline keep on core's TextEditor. */
+interface TextEditorExtras {
+  attrs: { composer: { editor?: { editor?: unknown } } };
+  tiptapEditor?: unknown;
+  redlineChip?: PictureChip;
+}
+
+const extras = (editor: TextEditor) => editor as unknown as TextEditorExtras;
 
 /*
  * Everything here is small and loads with the forum. The editor itself is a separate chunk
@@ -18,26 +29,27 @@ app.initializers.add('ernestdefoe-redline', () => {
   const canEdit = () => !!app.forum.attribute('redlineCanEdit');
 
   // Markdown, or no formatting editor at all: core's textarea driver.
-  extend('flarum/common/components/TextEditor', 'toolbarItems', function (this: any, items: ItemList<Mithril.Children>) {
-    if (canEdit()) items.add('redline', <MarkdownButton composer={this.attrs.composer} />, -20);
+  extend(TextEditor.prototype, 'toolbarItems', function (items: ItemList<Mithril.Children>) {
+    if (canEdit()) items.add('redline', <MarkdownButton composer={extras(this).attrs.composer} />, -20);
   });
 
   // Scribe and Rich Text: both are TipTap, so one button over the selected picture serves both.
-  extend('flarum/common/components/TextEditor', 'oncreate', function (this: any) {
-    if (canEdit()) this.redlineChip = new PictureChip(this.element);
+  extend(TextEditor.prototype, 'oncreate', function () {
+    if (canEdit()) extras(this).redlineChip = new PictureChip(this.element as HTMLElement);
   });
-  extend('flarum/common/components/TextEditor', 'onupdate', function (this: any) {
-    this.redlineChip?.bind(this.tiptapEditor ?? this.attrs.composer?.editor?.editor);
+  extend(TextEditor.prototype, 'onupdate', function () {
+    const editor = extras(this);
+    editor.redlineChip?.bind((editor.tiptapEditor ?? editor.attrs.composer.editor?.editor) as Parameters<PictureChip['bind']>[0]);
   });
-  extend('flarum/common/components/TextEditor', 'onremove', function (this: any) {
-    this.redlineChip?.destroy();
+  extend(TextEditor.prototype, 'onremove', function () {
+    extras(this).redlineChip?.destroy();
   });
 
   // Edit before upload, for members who turned it on: fof/upload's button, drop and paste all come here.
   override(
     'ext:fof/upload/forum/handler/Uploader',
     'upload',
-    function (this: any, original: (files: File[], addBBcode: boolean) => Promise<void>, files: unknown, bbcode: unknown) {
+    function (this: unknown, original: (files: File[], addBBcode: boolean) => Promise<void>, files: unknown, bbcode: unknown) {
       const list = Array.from(files as ArrayLike<File>);
       const addBBcode = bbcode !== false;
       if (!canEdit() || !app.session.user?.preferences()?.redlineBeforeInsert || !list.some((f) => f.type.startsWith('image/'))) {
@@ -50,20 +62,21 @@ app.initializers.add('ernestdefoe-redline', () => {
     }
   );
 
-  extend('flarum/forum/components/SettingsPage', 'settingsItems', function (this: any, items: ItemList<Mithril.Children>) {
-    if (!canEdit()) return;
+  extend<SettingsPage, 'settingsItems'>('flarum/forum/components/SettingsPage', 'settingsItems', function (items) {
     const user = this.user;
+    if (!canEdit() || !user) return;
+    const page = this as SettingsPage & { redlineSaving?: boolean };
 
     items.add(
       'redline',
       <FieldSet className="Settings-redline FieldSet--min" label={app.translator.trans('ernestdefoe-redline.forum.settings.heading')}>
         <Switch
           state={!!user.preferences()?.redlineBeforeInsert}
-          loading={this.redlineSaving}
+          loading={page.redlineSaving}
           onchange={(value: boolean) => {
-            this.redlineSaving = true;
+            page.redlineSaving = true;
             user.savePreferences({ redlineBeforeInsert: value }).then(() => {
-              this.redlineSaving = false;
+              page.redlineSaving = false;
               m.redraw();
             });
           }}
