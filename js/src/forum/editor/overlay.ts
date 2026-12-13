@@ -1,4 +1,4 @@
-import type Editor from './Editor';
+import type { Stage } from './stage';
 import { bounds, handlePoints } from './geometry';
 import { normalize, type Mark, type Rect } from './scene';
 
@@ -7,7 +7,7 @@ import { normalize, type Mark, type Rect } from './scene';
  * and the selection. None of it is part of the picture or its export.
  */
 
-export function paintOverlay(ed: Editor, ctx: CanvasRenderingContext2D): void {
+export function paintOverlay(ed: Stage, ctx: CanvasRenderingContext2D): void {
   const crop = ed.drag?.type === 'crop' ? ed.drag.rect : ed.scene.crop;
   if (ed.tool === 'crop' && crop) paintCrop(ed, ctx, normalize(crop));
   else if (ed.scene.crop) paintOutside(ed, ctx, normalize(ed.scene.crop), ed.stageColor);
@@ -16,13 +16,13 @@ export function paintOverlay(ed: Editor, ctx: CanvasRenderingContext2D): void {
   if (mark) paintSelection(ed, ctx, mark);
 }
 
-function screenRect(ed: Editor, r: Rect): Rect {
+function screenRect(ed: Stage, r: Rect): Rect {
   const [x, y] = ed.toScreen(r.x, r.y);
   return { x, y, w: r.w * ed.scale, h: r.h * ed.scale };
 }
 
 /** Everything but `r` filled with `color`. */
-function paintOutside(ed: Editor, ctx: CanvasRenderingContext2D, r: Rect, color: string): void {
+function paintOutside(ed: Stage, ctx: CanvasRenderingContext2D, r: Rect, color: string): void {
   const s = screenRect(ed, r);
   ctx.save();
   ctx.fillStyle = color;
@@ -33,7 +33,7 @@ function paintOutside(ed: Editor, ctx: CanvasRenderingContext2D, r: Rect, color:
   ctx.restore();
 }
 
-function paintCrop(ed: Editor, ctx: CanvasRenderingContext2D, r: Rect): void {
+function paintCrop(ed: Stage, ctx: CanvasRenderingContext2D, r: Rect): void {
   const s = screenRect(ed, r);
   paintOutside(ed, ctx, r, 'rgba(10, 14, 22, 0.55)');
   ctx.save();
@@ -54,7 +54,7 @@ function paintCrop(ed: Editor, ctx: CanvasRenderingContext2D, r: Rect): void {
   paintHandles(ed, ctx, handlePoints(r));
 }
 
-function paintSelection(ed: Editor, ctx: CanvasRenderingContext2D, mark: Mark): void {
+function paintSelection(ed: Stage, ctx: CanvasRenderingContext2D, mark: Mark): void {
   if (mark.kind !== 'arrow') {
     const s = screenRect(ed, bounds(mark, ed.measure()));
     ctx.save();
@@ -68,7 +68,7 @@ function paintSelection(ed: Editor, ctx: CanvasRenderingContext2D, mark: Mark): 
 }
 
 /** Handles at scene points, drawn the same size at any zoom. */
-function paintHandles(ed: Editor, ctx: CanvasRenderingContext2D, points: number[]): void {
+function paintHandles(ed: Stage, ctx: CanvasRenderingContext2D, points: number[]): void {
   ctx.save();
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = ed.accent;

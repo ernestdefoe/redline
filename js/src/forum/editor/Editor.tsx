@@ -4,12 +4,14 @@ import Icon from 'flarum/common/components/Icon';
 import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
 import { moveMark } from './geometry';
-import { pointerDown, pointerMove, pointerUp, wheel, type Drag } from './gestures';
-import { defaultStyle, SIZES, TOOL_LABELS, TOOLS, type Size, type Style, type Tool } from './options';
+import { pointerDown, pointerMove, pointerUp, wheel } from './gestures';
+import { TOOL_LABELS } from './labels';
+import { defaultStyle, SIZES, TOOLS, type Size, type Style, type Tool } from './options';
 import { paintOverlay } from './overlay';
 import panel from './panel';
 import { baseOf, compose, drawMark, surface, type Surface } from './render';
 import { cloneScene, emptyScene, flipScene, History, normalize, turnScene, type Mark, type Rect, type Scene } from './scene';
+import type { Drag, Pinch, Stage } from './stage';
 
 export interface EditorAttrs extends ComponentAttrs {
   source: ImageBitmap;
@@ -27,7 +29,7 @@ const NARROW = '(max-width: 767px)';
  * at full size, so what is saved never depends on the zoom. Pointer handling is in ./gestures,
  * the settings panel in ./panel, the selection and crop frame in ./overlay.
  */
-export default class Editor extends Component<EditorAttrs> {
+export default class Editor extends Component<EditorAttrs> implements Stage {
   scene: Scene = emptyScene();
   history = new History();
   tool: Tool = 'arrow';
@@ -53,7 +55,7 @@ export default class Editor extends Component<EditorAttrs> {
   space = false;
   drag: Drag | null = null;
   pointers = new Map<number, { x: number; y: number }>();
-  pinch: { distance: number; scale: number; cx: number; cy: number; ox: number; oy: number } | null = null;
+  pinch: Pinch | null = null;
   accent = '#2f6fde';
   stageColor = '#e8ebf0';
   narrow = window.matchMedia(NARROW);
@@ -370,6 +372,14 @@ export default class Editor extends Component<EditorAttrs> {
     this.focusRoot();
     this.fit();
     this.loop();
+  }
+
+  root(): HTMLElement {
+    return this.element as HTMLElement;
+  }
+
+  redraw(): void {
+    m.redraw();
   }
 
   focusRoot(): void {

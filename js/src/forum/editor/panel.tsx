@@ -3,7 +3,8 @@ import Icon from 'flarum/common/components/Icon';
 import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
 import type Editor from './Editor';
-import { COLOR_LABELS, COLORS, HINTS, OPTION_LABELS, RATIOS, TOOL_LABELS, type Style } from './options';
+import { COLOR_LABELS, HINTS, OPTION_LABELS, TOOL_LABELS } from './labels';
+import { COLORS, RATIOS, type Style } from './options';
 import type { Scene } from './scene';
 
 const t = (key: string, params: Record<string, any> = {}) => app.translator.trans(key, params);

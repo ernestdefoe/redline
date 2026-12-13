@@ -1,24 +1,17 @@
-import type Editor from './Editor';
+import type { Drag, Stage } from './stage';
 import { clamp, handleAt, handlePoints, hit, moveMark, resizeMark, sizeOf } from './geometry';
 import { normalize, type Mark, type Rect } from './scene';
-
-export type Drag =
-  | { type: 'pan'; x: number; y: number; ox: number; oy: number }
-  | { type: 'draw'; mark: Mark; x: number; y: number }
-  | { type: 'move'; id: number; x: number; y: number; moved: boolean }
-  | { type: 'handle'; id: number; handle: number; moved: boolean }
-  | { type: 'crop'; rect: Rect; anchor: [number, number] | null; x: number; y: number; moving: boolean };
 
 /*
  * Mouse, pen and touch on the stage, all through Pointer Events. One finger or the mouse draws,
  * moves and resizes; a second finger turns the gesture into a pinch (zoom and pan together).
  */
 
-export function pointerDown(ed: Editor, e: PointerEvent): void {
+export function pointerDown(ed: Stage, e: PointerEvent): void {
   e.preventDefault();
   ed.finishLabel();
   // The control that had focus may be gone from the panel by now; shortcuts must keep working.
-  if (!ed.element.contains(document.activeElement) || document.activeElement === document.body) ed.focusRoot();
+  if (!ed.root().contains(document.activeElement) || document.activeElement === document.body) ed.focusRoot();
   ed.hinted = true;
   ed.canvas.setPointerCapture(e.pointerId);
   ed.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -47,7 +40,7 @@ export function pointerDown(ed: Editor, e: PointerEvent): void {
 }
 
 /** A second finger: whatever the first one started is dropped, and the gesture becomes a pinch. */
-function startPinch(ed: Editor): void {
+function startPinch(ed: Stage): void {
   ed.drag = null;
   const [a, b] = [...ed.pointers.values()];
   const box = ed.canvas.getBoundingClientRect();
@@ -63,7 +56,7 @@ function startPinch(ed: Editor): void {
 }
 
 /** With Select (or on the mark already selected): pick it up, or pan when nothing is there. */
-function pick(ed: Editor, target: Mark | null, x: number, y: number, e: PointerEvent): void {
+function pick(ed: Stage, target: Mark | null, x: number, y: number, e: PointerEvent): void {
   if (target) {
     ed.selected = target.id;
     ed.drag = { type: 'move', id: target.id, x, y, moved: false };
@@ -73,10 +66,10 @@ function pick(ed: Editor, target: Mark | null, x: number, y: number, e: PointerE
     ed.drag = { type: 'pan', x: e.clientX, y: e.clientY, ox: ed.ox, oy: ed.oy };
   }
   ed.dirty = true;
-  m.redraw();
+  ed.redraw();
 }
 
-function startCrop(ed: Editor, x: number, y: number, e: PointerEvent): void {
+function startCrop(ed: Stage, x: number, y: number, e: PointerEvent): void {
   if (e.button !== 0 && e.pointerType === 'mouse') return;
   const crop = ed.scene.crop ? normalize(ed.scene.crop) : null;
   const handle = crop ? handleAt(handlePoints(crop), x, y, 14 / ed.scale) : -1;
@@ -92,7 +85,7 @@ function startCrop(ed: Editor, x: number, y: number, e: PointerEvent): void {
   }
 }
 
-function startDraw(ed: Editor, x: number, y: number): void {
+function startDraw(ed: Stage, x: number, y: number): void {
   const id = ed.nextId++;
   const s = ed.style;
 
@@ -110,7 +103,7 @@ function startDraw(ed: Editor, x: number, y: number): void {
     );
     ed.selected = id;
     ed.editingLabel = id;
-    m.redraw();
+    ed.redraw();
     return;
   }
 
@@ -119,7 +112,7 @@ function startDraw(ed: Editor, x: number, y: number): void {
 }
 
 /** The mark a drag draws, before it has any size. */
-function newShape(ed: Editor, id: number, x: number, y: number): Mark | null {
+function newShape(ed: Stage, id: number, x: number, y: number): Mark | null {
   const s = ed.style;
   const width = s.thickness * ed.unit;
   const rect = { x, y, w: 0, h: 0 };
@@ -140,7 +133,7 @@ function newShape(ed: Editor, id: number, x: number, y: number): Mark | null {
   }
 }
 
-export function pointerMove(ed: Editor, e: PointerEvent): void {
+export function pointerMove(ed: Stage, e: PointerEvent): void {
   if (!ed.pointers.has(e.pointerId)) return;
   ed.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -160,7 +153,7 @@ export function pointerMove(ed: Editor, e: PointerEvent): void {
   ed.dirty = true;
 }
 
-function pinchMove(ed: Editor): void {
+function pinchMove(ed: Stage): void {
   const [a, b] = [...ed.pointers.values()];
   const box = ed.canvas.getBoundingClientRect();
   const p = ed.pinch!;
@@ -170,7 +163,7 @@ function pinchMove(ed: Editor): void {
   ed.ox = (a.x + b.x) / 2 - box.left - ((p.cx - p.ox) * scale) / p.scale;
   ed.oy = (a.y + b.y) / 2 - box.top - ((p.cy - p.oy) * scale) / p.scale;
   ed.dirty = true;
-  m.redraw();
+  ed.redraw();
 }
 
 function drawMove(drag: Extract<Drag, { type: 'draw' }>, x: number, y: number, square: boolean): void {
@@ -189,7 +182,7 @@ function drawMove(drag: Extract<Drag, { type: 'draw' }>, x: number, y: number, s
 }
 
 /** Moving or resizing a mark: the first move of a drag is one undo step. */
-function markMove(ed: Editor, drag: Extract<Drag, { type: 'move' | 'handle' }>, x: number, y: number): void {
+function markMove(ed: Stage, drag: Extract<Drag, { type: 'move' | 'handle' }>, x: number, y: number): void {
   if (!drag.moved) ed.history.record(ed.scene);
   drag.moved = true;
 
@@ -203,7 +196,7 @@ function markMove(ed: Editor, drag: Extract<Drag, { type: 'move' | 'handle' }>, 
   }
 }
 
-function cropMove(ed: Editor, drag: Extract<Drag, { type: 'crop' }>, x: number, y: number): void {
+function cropMove(ed: Stage, drag: Extract<Drag, { type: 'crop' }>, x: number, y: number): void {
   const { width: W, height: H } = ed.base;
 
   if (drag.moving) {
@@ -221,7 +214,7 @@ function cropMove(ed: Editor, drag: Extract<Drag, { type: 'crop' }>, x: number, 
   drag.rect = { x: clamp(r.x, 0, W), y: clamp(r.y, 0, H), w: Math.min(r.w, W - r.x), h: Math.min(r.h, H - r.y) };
 }
 
-export function pointerUp(ed: Editor, e: PointerEvent): void {
+export function pointerUp(ed: Stage, e: PointerEvent): void {
   ed.pointers.delete(e.pointerId);
   if (ed.pinch) {
     if (ed.pointers.size < 2) ed.pinch = null;
@@ -234,11 +227,11 @@ export function pointerUp(ed: Editor, e: PointerEvent): void {
   if (drag?.type === 'crop' && drag.rect.w * ed.scale > 8 && drag.rect.h * ed.scale > 8) ed.change((scene) => (scene.crop = drag.rect));
 
   ed.dirty = true;
-  m.redraw();
+  ed.redraw();
 }
 
 /** A mark drawn out far enough to mean it (not a stray click) joins the scene. */
-function finishDraw(ed: Editor, mark: Mark): void {
+function finishDraw(ed: Stage, mark: Mark): void {
   const big = mark.kind === 'pen' ? mark.points.length > 4 : Math.hypot(...sizeOf(mark)) * ed.scale > 6;
   if (!big) return;
   const finished = mark.kind === 'arrow' || mark.kind === 'pen' ? mark : ({ ...mark, ...normalize(mark as Rect) } as Mark);
@@ -247,7 +240,7 @@ function finishDraw(ed: Editor, mark: Mark): void {
 }
 
 /** Ctrl or ⌘ with the wheel (and trackpad pinches) zoom at the pointer; the wheel alone pans. */
-export function wheel(ed: Editor, e: WheelEvent): void {
+export function wheel(ed: Stage, e: WheelEvent): void {
   e.preventDefault();
   const box = ed.canvas.getBoundingClientRect();
   if (e.ctrlKey || e.metaKey) ed.zoomBy(Math.exp(-e.deltaY / 300), e.clientX - box.left, e.clientY - box.top);
@@ -256,5 +249,5 @@ export function wheel(ed: Editor, e: WheelEvent): void {
     ed.oy -= e.deltaY;
     ed.dirty = true;
   }
-  m.redraw();
+  ed.redraw();
 }
