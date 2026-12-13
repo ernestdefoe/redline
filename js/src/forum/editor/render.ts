@@ -149,125 +149,127 @@ export function labelBox(ctx: Ctx, mark: Extract<Mark, { kind: 'label' }>): Rect
   return { x: mark.x, y: mark.y, w, h };
 }
 
+type Of<K extends Mark['kind']> = Extract<Mark, { kind: K }>;
+
+function drawCover(ctx: Ctx, mark: Of<'cover'>): void {
+  ctx.fillStyle = mark.color;
+  ctx.fillRect(mark.x, mark.y, mark.w, mark.h);
+}
+
+/** Reads the pixels already under it (the picture and earlier marks) and writes them back blurred. */
+function drawBlur(ctx: Ctx, mark: Of<'blur'>): void {
+  const area = clip(mark, ctx.canvas.width, ctx.canvas.height);
+  if (!area) return;
+  const data = ctx.getImageData(area.x, area.y, area.w, area.h);
+  if (mark.pixelate) pixelatePixels(data, Math.max(4, Math.round(mark.strength * 1.6)));
+  else blurPixels(data, Math.max(2, Math.round(mark.strength)));
+  ctx.putImageData(data, area.x, area.y);
+}
+
+function drawFrame(ctx: Ctx, mark: Of<'frame'>): void {
+  if (mark.filled) {
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = mark.color;
+    ctx.fillRect(mark.x, mark.y, mark.w, mark.h);
+    ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = mark.color;
+  ctx.lineWidth = mark.width;
+  dash(ctx, mark.dash, mark.width);
+  roundRect(ctx, mark.x, mark.y, mark.w, mark.h, mark.width);
+  ctx.stroke();
+}
+
+function drawArrow(ctx: Ctx, mark: Of<'arrow'>): void {
+  const head = mark.width * 3.5 + 6;
+  const angle = Math.atan2(mark.y2 - mark.y1, mark.x2 - mark.x1);
+  // The line stops short of a head so its round cap doesn't poke out of the point.
+  const inset = (end: boolean) => (mark.heads === 'both' || (end && mark.heads === 'end') ? head * 0.7 : 0);
+  ctx.strokeStyle = ctx.fillStyle = mark.color;
+  ctx.lineWidth = mark.width;
+  dash(ctx, mark.dash, mark.width);
+  ctx.beginPath();
+  ctx.moveTo(mark.x1 + Math.cos(angle) * inset(false), mark.y1 + Math.sin(angle) * inset(false));
+  ctx.lineTo(mark.x2 - Math.cos(angle) * inset(true), mark.y2 - Math.sin(angle) * inset(true));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (mark.heads !== 'none') arrowHead(ctx, mark.x1, mark.y1, mark.x2, mark.y2, head);
+  if (mark.heads === 'both') arrowHead(ctx, mark.x2, mark.y2, mark.x1, mark.y1, head);
+}
+
+/** A smooth line through the points (midpoint quadratic curves). */
+function drawPen(ctx: Ctx, mark: Of<'pen'>): void {
+  const p = mark.points;
+  if (p.length < 2) return;
+  ctx.strokeStyle = mark.color;
+  ctx.lineWidth = mark.highlighter ? mark.width * 3 : mark.width;
+  if (mark.highlighter) {
+    ctx.globalAlpha = 0.4;
+    ctx.lineCap = 'square';
+    ctx.globalCompositeOperation = 'multiply';
+  }
+  ctx.beginPath();
+  ctx.moveTo(p[0], p[1]);
+  for (let i = 2; i < p.length - 2; i += 2) ctx.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2);
+  ctx.lineTo(p[p.length - 2], p[p.length - 1]);
+  ctx.stroke();
+}
+
+function drawStep(ctx: Ctx, mark: Of<'step'>): void {
+  const r = mark.size / 2;
+  ctx.fillStyle = mark.color;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = Math.max(2, mark.size / 12);
+  if (mark.square) roundRect(ctx, mark.x - r, mark.y - r, mark.size, mark.size, mark.size / 5);
+  else {
+    ctx.beginPath();
+    ctx.arc(mark.x, mark.y, r, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = inkOn(mark.color);
+  ctx.font = `700 ${Math.round(mark.size * (mark.n > 9 ? 0.46 : 0.56))}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(mark.n), mark.x, mark.y + mark.size * 0.03);
+}
+
+function drawLabel(ctx: Ctx, mark: Of<'label'>): void {
+  const box = labelBox(ctx, mark);
+  const pad = mark.background === 'none' ? 0 : mark.size * 0.45;
+  if (mark.background !== 'none') {
+    roundRect(ctx, box.x, box.y, box.w, box.h, mark.size * 0.3);
+    ctx.fillStyle = ctx.strokeStyle = mark.color;
+    ctx.lineWidth = Math.max(2, mark.size / 10);
+    if (mark.background === 'filled') ctx.fill();
+    else ctx.stroke();
+  }
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = mark.background === 'filled' ? inkOn(mark.color) : mark.color;
+  if (mark.background === 'none') {
+    // No box: an outline in the opposite ink keeps the text readable on any picture.
+    ctx.strokeStyle = inkOn(mark.color);
+    ctx.lineWidth = Math.max(2, mark.size / 8);
+    ctx.strokeText(mark.text, box.x + pad, box.y + box.h / 2);
+  }
+  ctx.fillText(mark.text, box.x + pad, box.y + box.h / 2);
+}
+
+const DRAW: { [K in Mark['kind']]: (ctx: Ctx, mark: Of<K>) => void } = {
+  cover: drawCover,
+  blur: drawBlur,
+  frame: drawFrame,
+  arrow: drawArrow,
+  pen: drawPen,
+  step: drawStep,
+  label: drawLabel,
+};
+
 export function drawMark(ctx: Ctx, mark: Mark): void {
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-
-  switch (mark.kind) {
-    case 'cover':
-      ctx.fillStyle = mark.color;
-      ctx.fillRect(mark.x, mark.y, mark.w, mark.h);
-      break;
-
-    case 'blur': {
-      const area = clip(mark, ctx.canvas.width, ctx.canvas.height);
-      if (!area) break;
-      const data = ctx.getImageData(area.x, area.y, area.w, area.h);
-      if (mark.pixelate) pixelatePixels(data, Math.max(4, Math.round(mark.strength * 1.6)));
-      else blurPixels(data, Math.max(2, Math.round(mark.strength)));
-      ctx.putImageData(data, area.x, area.y);
-      break;
-    }
-
-    case 'frame':
-      if (mark.filled) {
-        ctx.globalAlpha = 0.3;
-        ctx.fillStyle = mark.color;
-        ctx.fillRect(mark.x, mark.y, mark.w, mark.h);
-        ctx.globalAlpha = 1;
-      }
-      ctx.strokeStyle = mark.color;
-      ctx.lineWidth = mark.width;
-      dash(ctx, mark.dash, mark.width);
-      roundRect(ctx, mark.x, mark.y, mark.w, mark.h, mark.width);
-      ctx.stroke();
-      break;
-
-    case 'arrow': {
-      const head = mark.width * 3.5 + 6;
-      const angle = Math.atan2(mark.y2 - mark.y1, mark.x2 - mark.x1);
-      // The line stops short of a head so its round cap doesn't poke out of the point.
-      const inset = (end: boolean) => (mark.heads === 'both' || (end && mark.heads === 'end') ? head * 0.7 : 0);
-      ctx.strokeStyle = ctx.fillStyle = mark.color;
-      ctx.lineWidth = mark.width;
-      dash(ctx, mark.dash, mark.width);
-      ctx.beginPath();
-      ctx.moveTo(mark.x1 + Math.cos(angle) * inset(false), mark.y1 + Math.sin(angle) * inset(false));
-      ctx.lineTo(mark.x2 - Math.cos(angle) * inset(true), mark.y2 - Math.sin(angle) * inset(true));
-      ctx.stroke();
-      ctx.setLineDash([]);
-      if (mark.heads !== 'none') arrowHead(ctx, mark.x1, mark.y1, mark.x2, mark.y2, head);
-      if (mark.heads === 'both') arrowHead(ctx, mark.x2, mark.y2, mark.x1, mark.y1, head);
-      break;
-    }
-
-    case 'pen': {
-      if (mark.points.length < 2) break;
-      ctx.strokeStyle = mark.color;
-      ctx.lineWidth = mark.highlighter ? mark.width * 3 : mark.width;
-      if (mark.highlighter) {
-        ctx.globalAlpha = 0.4;
-        ctx.lineCap = 'square';
-        ctx.globalCompositeOperation = 'multiply';
-      }
-      ctx.beginPath();
-      ctx.moveTo(mark.points[0], mark.points[1]);
-      for (let i = 2; i < mark.points.length - 2; i += 2) {
-        const mx = (mark.points[i] + mark.points[i + 2]) / 2;
-        const my = (mark.points[i + 1] + mark.points[i + 3]) / 2;
-        ctx.quadraticCurveTo(mark.points[i], mark.points[i + 1], mx, my);
-      }
-      ctx.lineTo(mark.points[mark.points.length - 2], mark.points[mark.points.length - 1]);
-      ctx.stroke();
-      break;
-    }
-
-    case 'step': {
-      const r = mark.size / 2;
-      ctx.fillStyle = mark.color;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(2, mark.size / 12);
-      if (mark.square) roundRect(ctx, mark.x - r, mark.y - r, mark.size, mark.size, mark.size / 5);
-      else {
-        ctx.beginPath();
-        ctx.arc(mark.x, mark.y, r, 0, Math.PI * 2);
-      }
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = inkOn(mark.color);
-      ctx.font = `700 ${Math.round(mark.size * (mark.n > 9 ? 0.46 : 0.56))}px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(mark.n), mark.x, mark.y + mark.size * 0.03);
-      break;
-    }
-
-    case 'label': {
-      const box = labelBox(ctx, mark);
-      const pad = mark.background === 'none' ? 0 : mark.size * 0.45;
-      if (mark.background === 'filled') {
-        ctx.fillStyle = mark.color;
-        roundRect(ctx, box.x, box.y, box.w, box.h, mark.size * 0.3);
-        ctx.fill();
-      } else if (mark.background === 'outline') {
-        ctx.strokeStyle = mark.color;
-        ctx.lineWidth = Math.max(2, mark.size / 10);
-        roundRect(ctx, box.x, box.y, box.w, box.h, mark.size * 0.3);
-        ctx.stroke();
-      }
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = mark.background === 'filled' ? inkOn(mark.color) : mark.color;
-      if (mark.background === 'none') {
-        ctx.strokeStyle = inkOn(mark.color);
-        ctx.lineWidth = Math.max(2, mark.size / 8);
-        ctx.strokeText(mark.text, box.x + pad, box.y + box.h / 2);
-      }
-      ctx.fillText(mark.text, box.x + pad, box.y + box.h / 2);
-      break;
-    }
-  }
-
+  (DRAW[mark.kind] as (ctx: Ctx, mark: Mark) => void)(ctx, mark);
   ctx.restore();
 }
 

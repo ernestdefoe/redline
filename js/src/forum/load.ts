@@ -15,6 +15,5 @@ export default function load(): Promise<typeof Flow> {
 
 /** Anything that went wrong outside a request (whose errors Flarum already shows): said, not swallowed. */
 export function failed(error: unknown): void {
-  console.error('[redline]', error);
   if (!(error instanceof RequestError)) app.alerts.show({ type: 'error' }, app.translator.trans('core.lib.error.generic_message'));
 }

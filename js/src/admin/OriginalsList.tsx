@@ -52,10 +52,30 @@ export default class OriginalsList extends Component {
     });
   }
 
-  view() {
-    const api = app.forum.attribute('apiUrl');
-    const base = app.forum.attribute('baseUrl');
+  row(row: Row) {
+    const user = row.relationships?.user?.data?.id;
+    const post = row.attributes.postId;
+    return (
+      <tr>
+        <td>
+          <a href={`${app.forum.attribute('apiUrl')}/redline-originals/${row.id}/download`}>{row.attributes.baseName}</a>
+        </td>
+        <td>{user ? this.names.get(user) : null}</td>
+        <td>{post ? <a href={`${app.forum.attribute('baseUrl')}/p/${post}`}>#{post}</a> : t('ernestdefoe-redline.admin.originals.post_deleted')}</td>
+        <td>{humanTime(new Date(row.attributes.createdAt))}</td>
+        <td>
+          <Button
+            className="Button Button--link"
+            icon="fas fa-trash"
+            aria-label={t('ernestdefoe-redline.admin.originals.delete')}
+            onclick={() => this.remove(row)}
+          />
+        </td>
+      </tr>
+    );
+  }
 
+  view() {
     return (
       <div className="Form-group RedlineOriginals">
         <label>{t('ernestdefoe-redline.admin.originals.heading')}</label>
@@ -71,35 +91,7 @@ export default class OriginalsList extends Component {
                 <th />
               </tr>
             </thead>
-            <tbody>
-              {this.rows.map((row) => {
-                const user = row.relationships?.user?.data?.id;
-                return (
-                  <tr>
-                    <td>
-                      <a href={`${api}/redline-originals/${row.id}/download`}>{row.attributes.baseName}</a>
-                    </td>
-                    <td>{user ? this.names.get(user) : null}</td>
-                    <td>
-                      {row.attributes.postId ? (
-                        <a href={`${base}/p/${row.attributes.postId}`}>#{row.attributes.postId}</a>
-                      ) : (
-                        t('ernestdefoe-redline.admin.originals.post_deleted')
-                      )}
-                    </td>
-                    <td>{humanTime(new Date(row.attributes.createdAt))}</td>
-                    <td>
-                      <Button
-                        className="Button Button--link"
-                        icon="fas fa-trash"
-                        aria-label={t('ernestdefoe-redline.admin.originals.delete')}
-                        onclick={() => this.remove(row)}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
+            <tbody>{this.rows.map((row) => this.row(row))}</tbody>
           </table>
         ) : this.loading ? null : (
           <p className="RedlineOriginals-empty">{t('ernestdefoe-redline.admin.originals.empty')}</p>

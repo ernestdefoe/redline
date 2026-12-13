@@ -19,8 +19,7 @@ use Tobyz\JsonApiServer\Context as BaseContext;
 /**
  * The `redline-replacements` type: "this upload of mine now stands in for that one".
  *
- * POST   /api/redline-replacements        {attributes.from (uuid or url), attributes.to (uuid)}
- * DELETE /api/redline-replacements/{id}   its owner
+ * POST /api/redline-replacements   {attributes.from (uuid or url), attributes.to (uuid)}
  *
  * Both files must be the actor's own, unshared images. Nothing is deleted here: see ReplacedFiles.
  *
@@ -38,20 +37,12 @@ class ReplacementResource extends AbstractDatabaseResource
         return Replacement::class;
     }
 
-    /** @param Builder<Replacement> $query */
-    public function scope(Builder $query, BaseContext $context): void
-    {
-        $query->where('user_id', $context->getActor()->id);
-    }
-
     public function endpoints(): array
     {
         return [
             Endpoint\Create::make()
                 ->authenticated()
                 ->can('fof-upload.upload'),
-            Endpoint\Delete::make()
-                ->authenticated(),
         ];
     }
 
