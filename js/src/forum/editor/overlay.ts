@@ -1,6 +1,6 @@
-import type { Stage } from './stage';
-import { bounds, handlePoints } from './geometry';
-import { normalize, type Mark, type Rect } from './scene';
+import type { Stage } from "./stage";
+import { bounds, handlePoints } from "./geometry";
+import { normalize, type Mark, type Rect } from "./scene";
 
 /*
  * What the stage draws over the picture, in screen pixels: the crop frame, the area outside a crop,
@@ -8,8 +8,8 @@ import { normalize, type Mark, type Rect } from './scene';
  */
 
 export function paintOverlay(ed: Stage, ctx: CanvasRenderingContext2D): void {
-  const crop = ed.drag?.type === 'crop' ? ed.drag.rect : ed.scene.crop;
-  if (ed.tool === 'crop' && crop) paintCrop(ed, ctx, normalize(crop));
+  const crop = ed.drag?.type === "crop" ? ed.drag.rect : ed.scene.crop;
+  if (ed.tool === "crop" && crop) paintCrop(ed, ctx, normalize(crop));
   else if (ed.scene.crop) paintOutside(ed, ctx, normalize(ed.scene.crop), ed.stageColor);
 
   const mark = ed.selectedMark();
@@ -29,15 +29,15 @@ function paintOutside(ed: Stage, ctx: CanvasRenderingContext2D, r: Rect, color: 
   ctx.beginPath();
   ctx.rect(0, 0, ed.canvas.width, ed.canvas.height);
   ctx.rect(s.x, s.y, s.w, s.h);
-  ctx.fill('evenodd');
+  ctx.fill("evenodd");
   ctx.restore();
 }
 
 function paintCrop(ed: Stage, ctx: CanvasRenderingContext2D, r: Rect): void {
   const s = screenRect(ed, r);
-  paintOutside(ed, ctx, r, 'rgba(10, 14, 22, 0.55)');
+  paintOutside(ed, ctx, r, "rgba(10, 14, 22, 0.55)");
   ctx.save();
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 1;
   ctx.strokeRect(s.x + 0.5, s.y + 0.5, s.w - 1, s.h - 1);
   // Thirds, to line things up by.
@@ -55,7 +55,7 @@ function paintCrop(ed: Stage, ctx: CanvasRenderingContext2D, r: Rect): void {
 }
 
 function paintSelection(ed: Stage, ctx: CanvasRenderingContext2D, mark: Mark): void {
-  if (mark.kind !== 'arrow') {
+  if (mark.kind !== "arrow") {
     const s = screenRect(ed, bounds(mark, ed.measure()));
     ctx.save();
     ctx.strokeStyle = ed.accent;
@@ -70,7 +70,7 @@ function paintSelection(ed: Stage, ctx: CanvasRenderingContext2D, mark: Mark): v
 /** Handles at scene points, drawn the same size at any zoom. */
 function paintHandles(ed: Stage, ctx: CanvasRenderingContext2D, points: number[]): void {
   ctx.save();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = "#ffffff";
   ctx.strokeStyle = ed.accent;
   ctx.lineWidth = 2;
   for (let i = 0; i < points.length; i += 2) {

@@ -1,13 +1,13 @@
-import type { Style, Tool } from './options';
-import type { History, Mark, Rect, Scene } from './scene';
-import type { Surface } from './render';
+import type { Style, Tool } from "./options";
+import type { History, Mark, Rect, Scene } from "./scene";
+import type { Surface } from "./render";
 
 export type Drag =
-  | { type: 'pan'; x: number; y: number; ox: number; oy: number }
-  | { type: 'draw'; mark: Mark; x: number; y: number }
-  | { type: 'move'; id: number; x: number; y: number; moved: boolean }
-  | { type: 'handle'; id: number; handle: number; moved: boolean }
-  | { type: 'crop'; rect: Rect; anchor: [number, number] | null; x: number; y: number; moving: boolean };
+  | { type: "pan"; x: number; y: number; ox: number; oy: number }
+  | { type: "draw"; mark: Mark; x: number; y: number }
+  | { type: "move"; id: number; x: number; y: number; moved: boolean }
+  | { type: "handle"; id: number; handle: number; moved: boolean }
+  | { type: "crop"; rect: Rect; anchor: [number, number] | null; x: number; y: number; moving: boolean };
 
 export interface Pinch {
   distance: number;
@@ -51,7 +51,7 @@ export interface Stage {
   selectedMark(): Mark | null;
   nextStep(): number;
   measure(): CanvasRenderingContext2D;
-  sizeFor(kind: 'step' | 'label', size: Style['size']): number;
+  sizeFor(kind: "step" | "label", size: Style["size"]): number;
   change(apply: (scene: Scene) => void, merge?: string): void;
   zoomBy(factor: number, cx?: number, cy?: number): void;
   toScreen(x: number, y: number): [number, number];

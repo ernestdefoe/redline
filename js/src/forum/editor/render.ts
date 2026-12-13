@@ -1,4 +1,4 @@
-import type { Dash, Mark, Rect, Scene } from './scene';
+import type { Dash, Mark, Rect, Scene } from "./scene";
 
 export type Surface = HTMLCanvasElement;
 type Ctx = CanvasRenderingContext2D;
@@ -6,7 +6,7 @@ type Ctx = CanvasRenderingContext2D;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 export function surface(w: number, h: number): Surface {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(w));
   canvas.height = Math.max(1, Math.round(h));
   return canvas;
@@ -14,7 +14,7 @@ export function surface(w: number, h: number): Surface {
 
 function context(canvas: Surface): Ctx {
   // willReadFrequently: blur and pixelate read pixels back on every redraw.
-  return canvas.getContext('2d', { willReadFrequently: true })!;
+  return canvas.getContext("2d", { willReadFrequently: true })!;
 }
 
 /** The source turned and mirrored as the scene says, at full size. */
@@ -40,7 +40,7 @@ export function baseOf(source: CanvasImageSource & { width: number; height: numb
 }
 
 function dash(ctx: Ctx, style: Dash, width: number): void {
-  ctx.setLineDash(style === 'dashed' ? [width * 3, width * 2] : style === 'dotted' ? [0.01, width * 2] : []);
+  ctx.setLineDash(style === "dashed" ? [width * 3, width * 2] : style === "dotted" ? [0.01, width * 2] : []);
 }
 
 /** Black or white, whichever reads on `hex`. */
@@ -50,7 +50,7 @@ export function inkOn(hex: string): string {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#111318' : '#ffffff';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#111318" : "#ffffff";
 }
 
 function clip(rect: Rect, w: number, h: number): Rect | null {
@@ -116,9 +116,13 @@ function fillBlock(data: ImageData, x0: number, y0: number, x1: number, y1: numb
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) visit(at(x, y));
   };
 
-  each((i) => sum.forEach((_, c) => (sum[c] += px[i + c])));
+  each((i) => {
+    sum.forEach((_, c) => (sum[c] += px[i + c]));
+  });
   const n = (x1 - x0) * (y1 - y0);
-  each((i) => sum.forEach((total, c) => (px[i + c] = total / n)));
+  each((i) => {
+    sum.forEach((total, c) => (px[i + c] = total / n));
+  });
 }
 
 function arrowHead(ctx: Ctx, fromX: number, fromY: number, x: number, y: number, size: number): void {
@@ -137,23 +141,23 @@ function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: numb
 }
 
 /** A label's box, for drawing and for hit-testing. */
-export function labelBox(ctx: Ctx, mark: Extract<Mark, { kind: 'label' }>): Rect {
+export function labelBox(ctx: Ctx, mark: Extract<Mark, { kind: "label" }>): Rect {
   ctx.font = `600 ${mark.size}px ${FONT}`;
-  const pad = mark.background === 'none' ? 0 : mark.size * 0.45;
-  const w = ctx.measureText(mark.text || ' ').width + pad * 2;
+  const pad = mark.background === "none" ? 0 : mark.size * 0.45;
+  const w = ctx.measureText(mark.text || " ").width + pad * 2;
   const h = mark.size * 1.35 + pad;
   return { x: mark.x, y: mark.y, w, h };
 }
 
-type Of<K extends Mark['kind']> = Extract<Mark, { kind: K }>;
+type Of<K extends Mark["kind"]> = Extract<Mark, { kind: K }>;
 
-function drawCover(ctx: Ctx, mark: Of<'cover'>): void {
+function drawCover(ctx: Ctx, mark: Of<"cover">): void {
   ctx.fillStyle = mark.color;
   ctx.fillRect(mark.x, mark.y, mark.w, mark.h);
 }
 
 /** Reads the pixels already under it (the picture and earlier marks) and writes them back blurred. */
-function drawBlur(ctx: Ctx, mark: Of<'blur'>): void {
+function drawBlur(ctx: Ctx, mark: Of<"blur">): void {
   const area = clip(mark, ctx.canvas.width, ctx.canvas.height);
   if (!area) return;
   const data = ctx.getImageData(area.x, area.y, area.w, area.h);
@@ -162,7 +166,7 @@ function drawBlur(ctx: Ctx, mark: Of<'blur'>): void {
   ctx.putImageData(data, area.x, area.y);
 }
 
-function drawFrame(ctx: Ctx, mark: Of<'frame'>): void {
+function drawFrame(ctx: Ctx, mark: Of<"frame">): void {
   if (mark.filled) {
     ctx.globalAlpha = 0.3;
     ctx.fillStyle = mark.color;
@@ -176,11 +180,11 @@ function drawFrame(ctx: Ctx, mark: Of<'frame'>): void {
   ctx.stroke();
 }
 
-function drawArrow(ctx: Ctx, mark: Of<'arrow'>): void {
+function drawArrow(ctx: Ctx, mark: Of<"arrow">): void {
   const head = mark.width * 3.5 + 6;
   const angle = Math.atan2(mark.y2 - mark.y1, mark.x2 - mark.x1);
   // The line stops short of a head so its round cap doesn't poke out of the point.
-  const inset = (end: boolean) => (mark.heads === 'both' || (end && mark.heads === 'end') ? head * 0.7 : 0);
+  const inset = (end: boolean) => (mark.heads === "both" || (end && mark.heads === "end") ? head * 0.7 : 0);
   ctx.strokeStyle = ctx.fillStyle = mark.color;
   ctx.lineWidth = mark.width;
   dash(ctx, mark.dash, mark.width);
@@ -189,32 +193,33 @@ function drawArrow(ctx: Ctx, mark: Of<'arrow'>): void {
   ctx.lineTo(mark.x2 - Math.cos(angle) * inset(true), mark.y2 - Math.sin(angle) * inset(true));
   ctx.stroke();
   ctx.setLineDash([]);
-  if (mark.heads !== 'none') arrowHead(ctx, mark.x1, mark.y1, mark.x2, mark.y2, head);
-  if (mark.heads === 'both') arrowHead(ctx, mark.x2, mark.y2, mark.x1, mark.y1, head);
+  if (mark.heads !== "none") arrowHead(ctx, mark.x1, mark.y1, mark.x2, mark.y2, head);
+  if (mark.heads === "both") arrowHead(ctx, mark.x2, mark.y2, mark.x1, mark.y1, head);
 }
 
 /** A smooth line through the points (midpoint quadratic curves). */
-function drawPen(ctx: Ctx, mark: Of<'pen'>): void {
+function drawPen(ctx: Ctx, mark: Of<"pen">): void {
   const p = mark.points;
   if (p.length < 2) return;
   ctx.strokeStyle = mark.color;
   ctx.lineWidth = mark.highlighter ? mark.width * 3 : mark.width;
   if (mark.highlighter) {
     ctx.globalAlpha = 0.4;
-    ctx.lineCap = 'square';
-    ctx.globalCompositeOperation = 'multiply';
+    ctx.lineCap = "square";
+    ctx.globalCompositeOperation = "multiply";
   }
   ctx.beginPath();
   ctx.moveTo(p[0], p[1]);
-  for (let i = 2; i < p.length - 2; i += 2) ctx.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2);
+  for (let i = 2; i < p.length - 2; i += 2)
+    ctx.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2);
   ctx.lineTo(p[p.length - 2], p[p.length - 1]);
   ctx.stroke();
 }
 
-function drawStep(ctx: Ctx, mark: Of<'step'>): void {
+function drawStep(ctx: Ctx, mark: Of<"step">): void {
   const r = mark.size / 2;
   ctx.fillStyle = mark.color;
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = Math.max(2, mark.size / 12);
   if (mark.square) roundRect(ctx, mark.x - r, mark.y - r, mark.size, mark.size, mark.size / 5);
   else {
@@ -225,24 +230,24 @@ function drawStep(ctx: Ctx, mark: Of<'step'>): void {
   ctx.stroke();
   ctx.fillStyle = inkOn(mark.color);
   ctx.font = `700 ${Math.round(mark.size * (mark.n > 9 ? 0.46 : 0.56))}px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
   ctx.fillText(String(mark.n), mark.x, mark.y + mark.size * 0.03);
 }
 
-function drawLabel(ctx: Ctx, mark: Of<'label'>): void {
+function drawLabel(ctx: Ctx, mark: Of<"label">): void {
   const box = labelBox(ctx, mark);
-  const pad = mark.background === 'none' ? 0 : mark.size * 0.45;
-  if (mark.background !== 'none') {
+  const pad = mark.background === "none" ? 0 : mark.size * 0.45;
+  if (mark.background !== "none") {
     roundRect(ctx, box.x, box.y, box.w, box.h, mark.size * 0.3);
     ctx.fillStyle = ctx.strokeStyle = mark.color;
     ctx.lineWidth = Math.max(2, mark.size / 10);
-    if (mark.background === 'filled') ctx.fill();
+    if (mark.background === "filled") ctx.fill();
     else ctx.stroke();
   }
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = mark.background === 'filled' ? inkOn(mark.color) : mark.color;
-  if (mark.background === 'none') {
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = mark.background === "filled" ? inkOn(mark.color) : mark.color;
+  if (mark.background === "none") {
     // No box: an outline in the opposite ink keeps the text readable on any picture.
     ctx.strokeStyle = inkOn(mark.color);
     ctx.lineWidth = Math.max(2, mark.size / 8);
@@ -251,7 +256,7 @@ function drawLabel(ctx: Ctx, mark: Of<'label'>): void {
   ctx.fillText(mark.text, box.x + pad, box.y + box.h / 2);
 }
 
-const DRAW: { [K in Mark['kind']]: (ctx: Ctx, mark: Of<K>) => void } = {
+const DRAW: { [K in Mark["kind"]]: (ctx: Ctx, mark: Of<K>) => void } = {
   cover: drawCover,
   blur: drawBlur,
   frame: drawFrame,
@@ -263,8 +268,8 @@ const DRAW: { [K in Mark['kind']]: (ctx: Ctx, mark: Of<K>) => void } = {
 
 export function drawMark(ctx: Ctx, mark: Mark): void {
   ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
   (DRAW[mark.kind] as (ctx: Ctx, mark: Mark) => void)(ctx, mark);
   ctx.restore();
 }
@@ -289,12 +294,17 @@ export function compose(base: Surface, marks: Mark[], into?: Surface): Surface {
  */
 export function flatten(base: Surface, scene: Scene, opaque: boolean): Surface {
   const composed = compose(base, scene.marks);
-  const crop = (scene.crop && clip(scene.crop, composed.width, composed.height)) || { x: 0, y: 0, w: composed.width, h: composed.height };
+  const crop = (scene.crop && clip(scene.crop, composed.width, composed.height)) || {
+    x: 0,
+    y: 0,
+    w: composed.width,
+    h: composed.height,
+  };
   const { border, borderColor, radius, opacity, background } = scene.finish;
   const out = surface(crop.w + border * 2, crop.h + border * 2);
   const ctx = context(out);
 
-  const fill = opaque || background ? (background ?? '#ffffff') : null;
+  const fill = opaque || background !== null ? (background ?? "#ffffff") : null;
 
   ctx.save();
   if (radius > 0) {
@@ -306,7 +316,7 @@ export function flatten(base: Surface, scene: Scene, opaque: boolean): Surface {
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.clearRect(border, border, crop.w, crop.h);
   }
-  if (fill) {
+  if (fill !== null) {
     ctx.fillStyle = fill;
     ctx.fillRect(border, border, crop.w, crop.h);
   }
@@ -314,9 +324,9 @@ export function flatten(base: Surface, scene: Scene, opaque: boolean): Surface {
   ctx.drawImage(composed, crop.x, crop.y, crop.w, crop.h, border, border, crop.w, crop.h);
   ctx.restore();
 
-  if (fill && radius > 0 && opaque) {
+  if (fill !== null && radius > 0 && opaque) {
     // JPEG has no transparency: the rounded corners show the background instead.
-    ctx.globalCompositeOperation = 'destination-over';
+    ctx.globalCompositeOperation = "destination-over";
     ctx.fillStyle = fill;
     ctx.fillRect(0, 0, out.width, out.height);
   }
