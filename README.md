@@ -39,11 +39,11 @@ A [Flarum 2](https://flarum.org) extension: edit a picture while writing a post 
 
 ```sh
 composer require ernestdefoe/redline
-php flarum migrate
+php flarum extension:enable ernestdefoe-redline
 php flarum cache:clear
 ```
 
-Then enable it in your admin panel under Extensions. It needs fof/upload.
+Enabling it runs its migrations. It needs fof/upload.
 
 ## Update
 
