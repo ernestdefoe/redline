@@ -36,7 +36,8 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 0 16px 0 20px;
+  padding-block: 0;
+  padding-inline: 20px 16px;
   border-bottom: 1px solid var(--control-bg);
 }
 
@@ -65,11 +66,11 @@
 .Redline-history {
   display: flex;
   gap: 4px;
-  margin-left: 16px;
+  margin-inline-start: 16px;
 }
 
 .Redline-actions {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   gap: 8px;
 }
@@ -81,7 +82,7 @@
   align-items: center;
   gap: 2px;
   padding: 10px 0;
-  border-right: 1px solid var(--control-bg);
+  border-inline-end: 1px solid var(--control-bg);
   overflow-y: auto;
 }
 
@@ -154,8 +155,8 @@ html:not(#x-hi) .Redline-tool {
 
 .Redline-hint {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 8px;
   margin: 0;
   text-align: center;
@@ -199,7 +200,7 @@ html:not(#x-hi) .Redline-tool {
   flex-direction: column;
   gap: 18px;
   padding: 20px;
-  border-left: 1px solid var(--control-bg);
+  border-inline-start: 1px solid var(--control-bg);
   overflow-y: auto;
 }
 
@@ -223,7 +224,7 @@ html:not(#x-hi) .Redline-tool {
   color: @soft;
 
   span {
-    margin-left: auto;
+    margin-inline-start: auto;
     color: var(--text-color);
     font-variant-numeric: tabular-nums;
   }
@@ -360,7 +361,7 @@ html:not(#x-hi) .Redline-finishToggle {
   min-height: 40px;
   padding: 8px 12px;
   white-space: normal;
-  text-align: left;
+  text-align: start;
   font-size: 13px;
   line-height: 1.3;
 }
@@ -402,13 +403,13 @@ html:not(#x-hi) .Redline-finishToggle {
   }
 
   .Redline-actions {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 
   .Redline-tools {
     flex-direction: row;
     padding: 6px 8px 10px;
-    border-right: 0;
+    border-inline-end: 0;
     border-top: 1px solid var(--control-bg);
     overflow-x: auto;
     overflow-y: hidden;
@@ -423,7 +424,8 @@ html:not(#x-hi) .Redline-finishToggle {
     padding: 0 12px;
 
     .Redline-history {
-      margin: 0 auto 0 0;
+      margin-block: 0;
+      margin-inline: 0 auto;
     }
   }
 
@@ -431,7 +433,7 @@ html:not(#x-hi) .Redline-finishToggle {
     max-height: 34vh;
     gap: 12px;
     padding: 14px 16px;
-    border-left: 0;
+    border-inline-start: 0;
     border-top: 1px solid var(--control-bg);
   }
 
